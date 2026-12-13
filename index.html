@@ -53,7 +53,7 @@ footer{text-align:center;font:11px Arial,sans-serif;color:#8b948d;margin-top:30p
     <h1>Bible Scripture Clock</h1>
     <div class="tagline">Pause. Ponder. Carry the Word into your day.</div>
     <div class="clock" id="clock">--:--:--</div>
-    <div class="date" id="date">Singapore Time · UTC+8</div>
+    <div class="date" id="date">Your local time</div>
   </header>
 
   <main>
@@ -82,7 +82,7 @@ footer{text-align:center;font:11px Arial,sans-serif;color:#8b948d;margin-top:30p
     </section>
     <p class="note">The hour selects a passage for reflection; it does not imply that a verse is a prediction or a special message tied to that time. Read each passage in its wider biblical context.</p>
   </main>
-  <footer>Designed for Singapore time · Asia/Singapore</footer>
+  <footer id="footer">Showing your local time</footer>
 </div>
 
 <script>
@@ -115,24 +115,37 @@ const hourlyScriptures = [
 
 const $ = id => document.getElementById(id);
 let selectedHour = null;
-const sgFormatter = new Intl.DateTimeFormat("en-SG", {
-  timeZone:"Asia/Singapore", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
+let followNow = true;
+// Use the visitor's own time zone from their browser; fall back to Singapore.
+let TZ = "Asia/Singapore";
+try { TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || TZ; new Intl.DateTimeFormat("en-GB",{timeZone:TZ}); } catch(e) { TZ = "Asia/Singapore"; }
+const PLACE = TZ.split("/").pop().replace(/_/g," ");
+function tzPart(type){
+  try {
+    const p = new Intl.DateTimeFormat("en-GB",{timeZone:TZ,timeZoneName:type}).formatToParts(new Date()).find(x=>x.type==="timeZoneName");
+    return p ? p.value : "";
+  } catch(e) { return ""; }
+}
+function tzAbbr(){ if(TZ==="Asia/Singapore") return "SGT"; try { const p=new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"short"}).formatToParts(new Date()).find(x=>x.type==="timeZoneName"); return p?p.value:"local"; } catch(e){ return "local"; } }
+function tzOffset(){ return (tzPart("shortOffset") || "").replace("GMT","UTC") || "UTC"; }
+const timeFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone:TZ, hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
 });
-const dateFormatter = new Intl.DateTimeFormat("en-SG", {
-  timeZone:"Asia/Singapore", weekday:"long", day:"2-digit", month:"long", year:"numeric"
+const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone:TZ, weekday:"long", day:"2-digit", month:"long", year:"numeric"
 });
-function singaporeHour(){
-  return Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Singapore",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
+function localHour(){
+  return Number(new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",hourCycle:"h23"}).format(new Date())) % 24;
 }
 function updateClock(){
-  $("clock").textContent = sgFormatter.format(new Date());
-  $("date").textContent = dateFormatter.format(new Date()) + " · SINGAPORE (UTC+8)";
-  if(selectedHour === null) render(singaporeHour());
+  $("clock").textContent = timeFormatter.format(new Date());
+  $("date").textContent = dateFormatter.format(new Date()) + " · " + PLACE.toUpperCase() + " (" + tzOffset() + ")";
+  if(followNow && selectedHour !== localHour()) render(localHour());
 }
 function render(hour){
   selectedHour = (hour + 24) % 24;
   const item = hourlyScriptures[selectedHour];
-  $("hourLabel").textContent = String(selectedHour).padStart(2,"0") + ":00 – " + String(selectedHour).padStart(2,"0") + ":59 SGT";
+  $("hourLabel").textContent = String(selectedHour).padStart(2,"0") + ":00 – " + String(selectedHour).padStart(2,"0") + ":59 " + tzAbbr();
   $("theme").textContent = item.theme;
   $("reference").textContent = item.ref;
   $("verse").textContent = "“" + item.verse + "”";
@@ -145,19 +158,20 @@ function buildList(){
   hourlyScriptures.forEach((item,i)=>{
     const b=document.createElement("button");
     b.className="hour-item";
-    b.innerHTML="<strong>"+String(i).padStart(2,"0")+":00 SGT</strong><span>"+item.theme+" · "+item.ref+"</span>";
-    b.addEventListener("click",()=>{render(i);$("list").classList.remove("show");$("toggle").textContent="View all 24 hours";});
+    b.innerHTML="<strong>"+String(i).padStart(2,"0")+":00 "+tzAbbr()+"</strong><span>"+item.theme+" · "+item.ref+"</span>";
+    b.addEventListener("click",()=>{followNow=false;render(i);$("list").classList.remove("show");$("toggle").textContent="View all 24 hours";});
     $("hourGrid").appendChild(b);
   });
 }
-$("prev").addEventListener("click",()=>render((selectedHour===null?singaporeHour():selectedHour)-1));
-$("next").addEventListener("click",()=>render((selectedHour===null?singaporeHour():selectedHour)+1));
-$("current").addEventListener("click",()=>render(singaporeHour()));
+$("prev").addEventListener("click",()=>{followNow=false;render((selectedHour===null?localHour():selectedHour)-1);});
+$("next").addEventListener("click",()=>{followNow=false;render((selectedHour===null?localHour():selectedHour)+1);});
+$("current").addEventListener("click",()=>{followNow=true;render(localHour());});
 $("toggle").addEventListener("click",()=>{
   const show=!$("list").classList.contains("show");
   $("list").classList.toggle("show",show);
   $("toggle").textContent=show?"Hide 24 hours":"View all 24 hours";
 });
+$("footer").textContent = "Showing your local time · " + TZ;
 buildList();
 updateClock();
 setInterval(updateClock,1000);
