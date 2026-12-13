@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bible Scripture Clock</title>
+<style>
+:root {
+  --ink:#26342e; --muted:#718078; --paper:#f6f4ed; --card:#fffefa;
+  --gold:#b18a4a; --line:#e8e3d7; --green:#526d5c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,"Times New Roman",serif;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px 50px}
+header{text-align:center;padding:18px 8px 24px}
+.kicker{font:600 11px/1.4 Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:var(--gold)}
+h1{font-size:clamp(29px,6vw,42px);font-weight:normal;letter-spacing:.4px;margin:12px 0 7px}
+.tagline{font:14px Arial,sans-serif;color:var(--muted);letter-spacing:.3px}
+.clock{font:300 clamp(36px,9vw,58px)/1.1 Arial,sans-serif;letter-spacing:2px;margin:26px 0 5px;font-variant-numeric:tabular-nums}
+.date{font:12px Arial,sans-serif;color:var(--muted);letter-spacing:1.4px;text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(24px,6vw,42px);box-shadow:0 12px 35px rgba(50,60,45,.055);margin:18px 0}
+.hourlabel{text-align:center;font:600 11px Arial,sans-serif;letter-spacing:2px;color:var(--gold);text-transform:uppercase}
+.theme{text-align:center;font-size:29px;font-weight:normal;margin:12px 0 20px}
+.reference{text-align:center;font:600 13px Arial,sans-serif;color:var(--green);letter-spacing:1px;margin-bottom:15px}
+.verse{text-align:center;font-size:clamp(20px,4vw,25px);line-height:1.55;margin:0 auto;max-width:570px}
+.translation{text-align:center;font:11px Arial,sans-serif;color:var(--muted);margin-top:13px}
+.divider{width:48px;height:1px;background:var(--gold);margin:28px auto}
+.ponder-title{text-align:center;font:600 11px Arial,sans-serif;letter-spacing:2px;color:var(--gold);text-transform:uppercase}
+.ponder{text-align:center;font-size:18px;line-height:1.6;max-width:560px;margin:12px auto 0}
+.action{text-align:center;font:14px/1.6 Arial,sans-serif;color:var(--green);margin:22px auto 0;max-width:540px}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:20px 0}
+button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px 18px;border-radius:30px;font:600 12px Arial,sans-serif;letter-spacing:.5px;cursor:pointer}
+button:hover{border-color:var(--gold);background:#fbf8ef}
+button.primary{background:var(--green);border-color:var(--green);color:white}
+button.primary:hover{background:#405849}
+.list{display:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:20px}
+.list.show{display:block}
+.list h2{font-size:21px;font-weight:normal;text-align:center;margin:5px 0 15px}
+.hour-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.hour-item{padding:12px;border:1px solid var(--line);border-radius:10px;text-align:left;background:#fffefa}
+.hour-item.active{border-color:var(--gold);background:#fbf7ed}
+.hour-item strong{display:block;font:600 11px Arial,sans-serif;color:var(--gold);margin-bottom:5px}
+.hour-item span{font-size:15px}
+.note{font:12px/1.6 Arial,sans-serif;color:var(--muted);text-align:center;margin:24px auto 0;max-width:620px}
+footer{text-align:center;font:11px Arial,sans-serif;color:#8b948d;margin-top:30px;letter-spacing:.3px}
+@media(max-width:480px){.wrap{padding:18px 13px 35px}.card{border-radius:14px}.theme{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">A moment with Scripture</div>
+    <h1>Bible Scripture Clock</h1>
+    <div class="tagline">Pause. Ponder. Carry the Word into your day.</div>
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="date">Singapore Time · UTC+8</div>
+  </header>
+
+  <main>
+    <section class="card" aria-live="polite">
+      <div class="hourlabel" id="hourLabel">This hour's reflection</div>
+      <h2 class="theme" id="theme">Wisdom</h2>
+      <div class="reference" id="reference">James 1:5</div>
+      <p class="verse" id="verse"></p>
+      <div class="translation">World English Bible (WEB) · Public domain</div>
+      <div class="divider"></div>
+      <div class="ponder-title">Ponder</div>
+      <p class="ponder" id="ponder"></p>
+      <p class="action" id="action"></p>
+    </section>
+
+    <div class="controls">
+      <button id="prev">← Previous hour</button>
+      <button class="primary" id="current">Current hour</button>
+      <button id="next">Next hour →</button>
+      <button id="toggle">View all 24 hours</button>
+    </div>
+
+    <section class="list" id="list">
+      <h2>24 Hours of Scripture</h2>
+      <div class="hour-grid" id="hourGrid"></div>
+    </section>
+    <p class="note">The hour selects a passage for reflection; it does not imply that a verse is a prediction or a special message tied to that time. Read each passage in its wider biblical context.</p>
+  </main>
+  <footer>Designed for Singapore time · Asia/Singapore</footer>
+</div>
+
+<script>
+const hourlyScriptures = [
+ {theme:"Peace",ref:"Psalm 4:8",verse:"In peace I will both lie down and sleep, for you, Yahweh alone, make me live in safety.",ponder:"What worry can I place in God's hands instead of carrying it into the night?",action:"A thought to carry: I can seek peace even when every question is not yet answered."},
+ {theme:"Trust",ref:"Proverbs 3:5",verse:"Trust in Yahweh with all your heart, and don't lean on your own understanding.",ponder:"Where am I relying only on my own understanding? What would it mean to seek God's guidance?",action:"A thought to carry: Trust can begin with one humble step."},
+ {theme:"Protection",ref:"Psalm 121:7",verse:"Yahweh will keep you from all evil. He will keep your soul.",ponder:"Where do I need reassurance, courage or a sense of God's care today?",action:"A thought to carry: I am not required to face every uncertainty without hope."},
+ {theme:"Faith",ref:"Hebrews 11:1",verse:"Now faith is assurance of things hoped for, proof of things not seen.",ponder:"Can I continue doing what is right even when I cannot yet see the outcome?",action:"A thought to carry: Faith gives me courage to take the next right step."},
+ {theme:"Hope",ref:"Romans 15:13",verse:"Now may the God of hope fill you with all joy and peace in believing, that you may abound in hope, in the power of the Holy Spirit.",ponder:"What is one reason for hope that I may have overlooked?",action:"A thought to carry: Let hope shape how I meet today."},
+ {theme:"New Beginnings",ref:"Lamentations 3:22–23",verse:"It is because of Yahweh's loving kindnesses that we are not consumed, because his compassion doesn't fail. They are new every morning; great is your faithfulness.",ponder:"What can I begin again today, with humility rather than regret?",action:"A thought to carry: Each morning offers an opportunity to begin again."},
+ {theme:"Gratitude",ref:"Psalm 118:24",verse:"This is the day that Yahweh has made. We will rejoice and be glad in it!",ponder:"What is one ordinary thing today for which I can genuinely give thanks?",action:"A thought to carry: Notice one blessing before rushing into the day."},
+ {theme:"Guidance",ref:"Psalm 32:8",verse:"I will instruct you and teach you in the way which you shall go. I will counsel you with my eye on you.",ponder:"What decision or situation would benefit from patience, prayer and wise counsel?",action:"A thought to carry: I can seek guidance instead of rushing ahead."},
+ {theme:"Diligence",ref:"Colossians 3:23",verse:"And whatever you do, work heartily, as for the Lord, and not for men.",ponder:"How can I bring care and integrity to the task in front of me?",action:"A thought to carry: Do today's work with honesty and wholehearted effort."},
+ {theme:"Wisdom",ref:"James 1:5",verse:"But if any of you lacks wisdom, let him ask of God, who gives to all liberally and without reproach; and it will be given to him.",ponder:"Am I making decisions with wisdom, or simply reacting to circumstances?",action:"A thought to carry: Seek wisdom before making decisions."},
+ {theme:"Integrity",ref:"Proverbs 10:9",verse:"He who walks blamelessly walks surely, but he who perverts his ways will be found out.",ponder:"Are my words and actions consistent, even when nobody is watching?",action:"A thought to carry: Choose the honest path, including when it is difficult."},
+ {theme:"Patience",ref:"Romans 12:12",verse:"rejoicing in hope; enduring in troubles; continuing steadfastly in prayer;",ponder:"Where would patience help me respond thoughtfully rather than react quickly?",action:"A thought to carry: Be steady in difficulty and persistent in hope."},
+ {theme:"Kindness",ref:"Ephesians 4:32",verse:"And be kind to one another, tenderhearted, forgiving each other, just as God also in Christ forgave you.",ponder:"Who might need a little more understanding or kindness from me today?",action:"A thought to carry: Make kindness visible in one small action."},
+ {theme:"Strength",ref:"Philippians 4:13",verse:"I can do all things through Christ, who strengthens me.",ponder:"What challenge can I face with courage while remembering that strength is not the same as having to do everything alone?",action:"A thought to carry: Ask for strength for the task immediately before you."},
+ {theme:"Forgiveness",ref:"Colossians 3:13",verse:"bearing with one another, and forgiving each other, if any man has a complaint against any; even as Christ forgave you, so you also do.",ponder:"Is there resentment I need to begin addressing? What healthy boundary or honest conversation may also be needed?",action:"A thought to carry: Forgiveness is a process; begin with a willing heart."},
+ {theme:"Courage",ref:"Joshua 1:9",verse:"Haven't I commanded you? Be strong and courageous. Don't be afraid. Don't be dismayed, for Yahweh your God is with you wherever you go.",ponder:"What good and necessary step have I been avoiding because I feel afraid?",action:"A thought to carry: Courage means moving forward while acknowledging fear."},
+ {theme:"Humility",ref:"Philippians 2:3",verse:"doing nothing through rivalry or through conceit, but in humility, each counting others better than himself;",ponder:"Am I listening to understand, or mainly waiting for my turn to speak?",action:"A thought to carry: Make room for another person's perspective."},
+ {theme:"Perseverance",ref:"Galatians 6:9",verse:"Let us not be weary in doing good, for we will reap in due season, if we don't give up.",ponder:"What worthwhile effort should I continue, even if the results are not immediate?",action:"A thought to carry: Keep doing what is good, one step at a time."},
+ {theme:"Family",ref:"Joshua 24:15",verse:"But as for me and my house, we will serve Yahweh.",ponder:"What small action can help make my home a place of care, respect and faith?",action:"A thought to carry: Show love through the way I treat the people closest to me."},
+ {theme:"Love",ref:"1 Corinthians 13:4",verse:"Love is patient and is kind; love doesn't envy. Love doesn't brag, is not proud,",ponder:"How can I show patient and unselfish love in one relationship today?",action:"A thought to carry: Let love be seen in patience and kindness."},
+ {theme:"Reflection",ref:"Psalm 139:23–24",verse:"Search me, God, and know my heart. Try me, and know my thoughts. See if there is any wicked way in me, and lead me in the everlasting way.",ponder:"What attitude, habit or response from today would I like to examine honestly?",action:"A thought to carry: Honest reflection can open the way to growth."},
+ {theme:"Contentment",ref:"Philippians 4:11",verse:"Not that I speak because of lack, for I have learned in whatever state I am, to be content in it.",ponder:"Am I measuring my life only by what I lack, or can I also recognise what I have?",action:"A thought to carry: Practise contentment without giving up on worthwhile goals."},
+ {theme:"Rest",ref:"Matthew 11:28",verse:"Come to me, all you who labor and are heavily burdened, and I will give you rest.",ponder:"What burden can I pause, share or surrender instead of carrying alone?",action:"A thought to carry: Rest is not failure; make room to be renewed."},
+ {theme:"Renewal",ref:"Psalm 23:1–2",verse:"Yahweh is my shepherd: I shall lack nothing. He makes me lie down in green pastures. He leads me beside still waters.",ponder:"What would it look like to slow down and allow space for renewal?",action:"A thought to carry: Make time for quiet, rest and trust."}
+];
+
+const $ = id => document.getElementById(id);
+let selectedHour = null;
+const sgFormatter = new Intl.DateTimeFormat("en-SG", {
+  timeZone:"Asia/Singapore", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
+});
+const dateFormatter = new Intl.DateTimeFormat("en-SG", {
+  timeZone:"Asia/Singapore", weekday:"long", day:"2-digit", month:"long", year:"numeric"
+});
+function singaporeHour(){
+  return Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Singapore",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
+}
+function updateClock(){
+  $("clock").textContent = sgFormatter.format(new Date());
+  $("date").textContent = dateFormatter.format(new Date()) + " · SINGAPORE (UTC+8)";
+  if(selectedHour === null) render(singaporeHour());
+}
+function render(hour){
+  selectedHour = (hour + 24) % 24;
+  const item = hourlyScriptures[selectedHour];
+  $("hourLabel").textContent = String(selectedHour).padStart(2,"0") + ":00 – " + String(selectedHour).padStart(2,"0") + ":59 SGT";
+  $("theme").textContent = item.theme;
+  $("reference").textContent = item.ref;
+  $("verse").textContent = "“" + item.verse + "”";
+  $("ponder").textContent = item.ponder;
+  $("action").textContent = item.action;
+  document.querySelectorAll(".hour-item").forEach((el,i)=>el.classList.toggle("active",i===selectedHour));
+}
+function buildList(){
+  $("hourGrid").innerHTML = "";
+  hourlyScriptures.forEach((item,i)=>{
+    const b=document.createElement("button");
+    b.className="hour-item";
+    b.innerHTML="<strong>"+String(i).padStart(2,"0")+":00 SGT</strong><span>"+item.theme+" · "+item.ref+"</span>";
+    b.addEventListener("click",()=>{render(i);$("list").classList.remove("show");$("toggle").textContent="View all 24 hours";});
+    $("hourGrid").appendChild(b);
+  });
+}
+$("prev").addEventListener("click",()=>render((selectedHour===null?singaporeHour():selectedHour)-1));
+$("next").addEventListener("click",()=>render((selectedHour===null?singaporeHour():selectedHour)+1));
+$("current").addEventListener("click",()=>render(singaporeHour()));
+$("toggle").addEventListener("click",()=>{
+  const show=!$("list").classList.contains("show");
+  $("list").classList.toggle("show",show);
+  $("toggle").textContent=show?"Hide 24 hours":"View all 24 hours";
+});
+buildList();
+updateClock();
+setInterval(updateClock,1000);
+</script>
+</body>
+</html>
