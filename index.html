@@ -10,11 +10,15 @@
   --gold:#b18a4a; --line:#e8e3d7; --green:#526d5c;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,"Times New Roman",serif;min-height:100vh}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,"Times New Roman","Noto Serif SC","Noto Serif JP","Songti SC","Hiragino Mincho ProN","Yu Mincho","SimSun",serif;min-height:100vh}
 .wrap{max-width:760px;margin:0 auto;padding:28px 18px 50px}
 header{text-align:center;padding:18px 8px 24px}
 .kicker{font:600 11px/1.4 Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:var(--gold)}
 h1{font-size:clamp(29px,6vw,42px);font-weight:normal;letter-spacing:.4px;margin:12px 0 7px}
+.langbar{display:flex;justify-content:center;gap:6px;margin-bottom:18px}
+.langbar button{padding:7px 14px;font-size:12px;min-width:48px}
+.langbar button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+:lang(zh) .kicker,:lang(zh) .hourlabel,:lang(zh) .ponder-title,:lang(ja) .kicker,:lang(ja) .hourlabel,:lang(ja) .ponder-title{letter-spacing:4px}
 .tagline{font:14px Arial,sans-serif;color:var(--muted);letter-spacing:.3px}
 .clock{font:300 clamp(36px,9vw,58px)/1.1 Arial,sans-serif;letter-spacing:2px;margin:26px 0 5px;font-variant-numeric:tabular-nums}
 .date{font:12px Arial,sans-serif;color:var(--muted);letter-spacing:1.4px;text-transform:uppercase}
@@ -49,9 +53,14 @@ footer{text-align:center;font:11px Arial,sans-serif;color:#8b948d;margin-top:30p
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker">A moment with Scripture</div>
-    <h1>Bible Scripture Clock</h1>
-    <div class="tagline">Pause. Ponder. Carry the Word into your day.</div>
+    <div class="langbar" role="group" aria-label="Language">
+      <button data-lang="en" aria-pressed="true">EN</button>
+      <button data-lang="zhs" aria-pressed="false" lang="zh-Hans">中文</button>
+      <button data-lang="ja" aria-pressed="false" lang="ja">日本語</button>
+    </div>
+    <div class="kicker" id="kicker">A moment with Scripture</div>
+    <h1 id="title">Bible Scripture Clock</h1>
+    <div class="tagline" id="tagline">Pause. Ponder. Carry the Word into your day.</div>
     <div class="clock" id="clock">--:--:--</div>
     <div class="date" id="date">Your local time</div>
   </header>
@@ -62,9 +71,9 @@ footer{text-align:center;font:11px Arial,sans-serif;color:#8b948d;margin-top:30p
       <h2 class="theme" id="theme">Wisdom</h2>
       <div class="reference" id="reference">James 1:5</div>
       <p class="verse" id="verse"></p>
-      <div class="translation">World English Bible (WEB) · Public domain</div>
+      <div class="translation" id="translation">World English Bible (WEB) · Public domain</div>
       <div class="divider"></div>
-      <div class="ponder-title">Ponder</div>
+      <div class="ponder-title" id="ponderTitle">Ponder</div>
       <p class="ponder" id="ponder"></p>
       <p class="action" id="action"></p>
     </section>
@@ -77,10 +86,10 @@ footer{text-align:center;font:11px Arial,sans-serif;color:#8b948d;margin-top:30p
     </div>
 
     <section class="list" id="list">
-      <h2>24 Hours of Scripture</h2>
+      <h2 id="listTitle">24 Hours of Scripture</h2>
       <div class="hour-grid" id="hourGrid"></div>
     </section>
-    <p class="note">The hour selects a passage for reflection; it does not imply that a verse is a prediction or a special message tied to that time. Read each passage in its wider biblical context.</p>
+    <p class="note" id="note">The hour selects a passage for reflection; it does not imply that a verse is a prediction or a special message tied to that time. Read each passage in its wider biblical context.</p>
   </main>
   <footer id="footer">Showing your local time</footer>
 </div>
@@ -113,6 +122,27 @@ const hourlyScriptures = [
  {theme:"Renewal",ref:"Psalm 23:1–2",verse:"Yahweh is my shepherd: I shall lack nothing. He makes me lie down in green pastures. He leads me beside still waters.",ponder:"What would it look like to slow down and allow space for renewal?",action:"A thought to carry: Make time for quiet, rest and trust."}
 ];
 
+
+const ZH = {"zhs": [{"theme": "平安", "ref": "诗篇 4:8", "verse": "我必安然躺下睡觉，因为独有你－耶和华使我安然居住。", "ponder": "有什么忧虑，我可以交托在神手中，而不是带进夜里？", "action": "带着这一念：我可以寻求平安，即使不是每个问题都已有答案。"}, {"theme": "信靠", "ref": "箴言 3:5", "verse": "你要专心仰赖耶和华，不可倚靠自己的聪明，", "ponder": "我在哪些事上只靠自己的聪明？寻求神的引导意味着什么？", "action": "带着这一念：信靠可以从一个谦卑的脚步开始。"}, {"theme": "保护", "ref": "诗篇 121:7", "verse": "耶和华要保护你，免受一切的灾害；他要保护你的性命。", "ponder": "今天我在哪里需要安慰、勇气，或感受到神的看顾？", "action": "带着这一念：我不必在没有盼望中面对每一个未知。"}, {"theme": "信心", "ref": "希伯来书 11:1", "verse": "信就是所望之事的实底，是未见之事的确据。", "ponder": "即使还看不见结果，我能继续做对的事吗？", "action": "带着这一念：信心给我勇气，迈出下一步正确的脚步。"}, {"theme": "盼望", "ref": "罗马书 15:13", "verse": "但愿使人有盼望的上帝，因信将诸般的喜乐、平安充满你们的心，使你们借着圣灵的能力大有盼望！", "ponder": "有什么盼望的理由，是我可能忽略了的？", "action": "带着这一念：让盼望塑造我今天的样子。"}, {"theme": "新的开始", "ref": "耶利米哀歌 3:22–23", "verse": "我们不致消灭，是出于耶和华诸般的慈爱；是因他的怜悯不致断绝。每早晨，这都是新的；你的诚实极其广大！", "ponder": "今天有什么事，我可以带着谦卑而非懊悔重新开始？", "action": "带着这一念：每个早晨都是重新开始的机会。"}, {"theme": "感恩", "ref": "诗篇 118:24", "verse": "这是耶和华所定的日子，我们在其中要高兴欢喜！", "ponder": "今天有哪一件平凡的事，我可以真心为它感恩？", "action": "带着这一念：在匆忙开始一天之前，留意一份恩典。"}, {"theme": "引导", "ref": "诗篇 32:8", "verse": "我要教导你，指示你当行的路；我要定睛在你身上劝戒你。", "ponder": "哪个决定或处境需要耐心、祷告和明智的劝告？", "action": "带着这一念：我可以寻求引导，而不是急于向前。"}, {"theme": "殷勤", "ref": "歌罗西书 3:23", "verse": "无论做什么，都要从心里做，像是给主做的，不是给人做的，", "ponder": "我怎样能以用心和正直来完成眼前的工作？", "action": "带着这一念：以诚实和全心全意完成今天的工作。"}, {"theme": "智慧", "ref": "雅各书 1:5", "verse": "你们中间若有缺少智慧的，应当求那厚赐与众人、也不斥责人的上帝，主就必赐给他。", "ponder": "我是凭智慧做决定，还是只是在对环境作出反应？", "action": "带着这一念：做决定之前，先寻求智慧。"}, {"theme": "正直", "ref": "箴言 10:9", "verse": "行正直路的，步步安稳；走弯曲道的，必致败露。", "ponder": "即使没有人看见，我的言语和行为是否一致？", "action": "带着这一念：选择诚实的路，即使它很难走。"}, {"theme": "忍耐", "ref": "罗马书 12:12", "verse": "在指望中要喜乐；在患难中要忍耐；祷告要恒切。", "ponder": "在哪些地方，耐心能帮助我深思熟虑地回应，而不是急于反应？", "action": "带着这一念：在困难中坚定，在盼望中坚持。"}, {"theme": "恩慈", "ref": "以弗所书 4:32", "verse": "并要以恩慈相待，存怜悯的心，彼此饶恕，正如上帝在基督里饶恕了你们一样。", "ponder": "今天谁可能需要我多一点理解和恩慈？", "action": "带着这一念：用一个小小的行动，让恩慈被看见。"}, {"theme": "力量", "ref": "腓立比书 4:13", "verse": "我靠着那加给我力量的，凡事都能做。", "ponder": "我能勇敢面对哪个挑战，同时记得刚强并不等于凡事都要独自承担？", "action": "带着这一念：为眼前的任务求力量。"}, {"theme": "饶恕", "ref": "歌罗西书 3:13", "verse": "倘若这人与那人有嫌隙，总要彼此包容，彼此饶恕；主怎样饶恕了你们，你们也要怎样饶恕人。", "ponder": "是否有怨恨需要我开始面对？是否也需要健康的界线或坦诚的对话？", "action": "带着这一念：饶恕是一个过程；从一颗愿意的心开始。"}, {"theme": "勇气", "ref": "约书亚记 1:9", "verse": "我岂没有吩咐你吗？你当刚强壮胆！不要惧怕，也不要惊惶；因为你无论往哪里去，耶和华－你的上帝必与你同在。", "ponder": "有什么美好而必要的一步，我因为害怕而一直在逃避？", "action": "带着这一念：勇气就是承认害怕，仍然向前走。"}, {"theme": "谦卑", "ref": "腓立比书 2:3", "verse": "凡事不可结党，不可贪图虚浮的荣耀；只要存心谦卑，各人看别人比自己强。", "ponder": "我是在用心聆听去理解，还是只在等轮到自己说话？", "action": "带着这一念：为别人的观点留出空间。"}, {"theme": "坚持", "ref": "加拉太书 6:9", "verse": "我们行善，不可丧志；若不灰心，到了时候就要收成。", "ponder": "有什么值得的努力，即使结果不会立刻出现，我也应当继续？", "action": "带着这一念：继续行善，一步一步来。"}, {"theme": "家庭", "ref": "约书亚记 24:15", "verse": "至于我和我家，我们必定事奉耶和华。", "ponder": "有什么小小的行动，能让我的家成为充满关怀、尊重和信仰的地方？", "action": "带着这一念：用对待身边最亲近之人的方式来表达爱。"}, {"theme": "爱", "ref": "哥林多前书 13:4", "verse": "爱是恒久忍耐，又有恩慈；爱是不嫉妒；爱是不自夸，不张狂，", "ponder": "今天在一段关系中，我怎样能表现出忍耐而无私的爱？", "action": "带着这一念：让爱在忍耐和恩慈中被看见。"}, {"theme": "省察", "ref": "诗篇 139:23–24", "verse": "上帝啊，求你鉴察我，知道我的心思，试炼我，知道我的意念，看在我里面有什么恶行没有，引导我走永生的道路。", "ponder": "今天的哪种态度、习惯或反应，是我想诚实省察的？", "action": "带着这一念：诚实的省察能打开成长之路。"}, {"theme": "知足", "ref": "腓立比书 4:11", "verse": "我并不是因缺乏说这话；我无论在什么景况都可以知足，这是我已经学会了。", "ponder": "我是否只用自己缺少的东西来衡量人生，还是也能看见自己所拥有的？", "action": "带着这一念：操练知足，同时继续追求值得的目标。"}, {"theme": "安息", "ref": "马太福音 11:28", "verse": "凡劳苦担重担的人可以到我这里来，我就使你们得安息。", "ponder": "有什么重担，我可以暂时放下、与人分担或交托，而不是独自背负？", "action": "带着这一念：休息不是失败；为更新留出空间。"}, {"theme": "更新", "ref": "诗篇 23:1–2", "verse": "耶和华是我的牧者，我必不致缺乏。他使我躺卧在青草地上，领我在可安歇的水边。", "ponder": "放慢脚步、为更新留出空间，会是什么样子？", "action": "带着这一念：留出时间安静、休息和信靠。"}], "ui_zhs": {"kicker": "片刻与经文同在", "title": "圣经经文时钟", "tagline": "停一停，想一想，带着神的话语走进这一天。", "hourDefault": "本时辰的默想", "translation": "和合本（CUV）· 公共领域", "ponder": "默想", "prev": "← 上一小时", "current": "当前时辰", "next": "下一小时 →", "viewAll": "查看全部 24 小时", "hideAll": "收起 24 小时", "listTitle": "24 小时经文", "note": "时辰只是用来挑选一段经文供你默想，并不表示经文是预言，或是与该时刻相关的特别信息。请在圣经的上下文中阅读每段经文。", "footer": "显示你的本地时间", "locale": "zh-CN", "lang": "zh-Hans"}, "ja": [{"theme": "平安", "ref": "詩篇 4:8", "verse": "わたしは安らかに伏し、また眠ります。主よ、わたしを安らかにおらせてくださるのは、ただあなただけです。", "ponder": "夜まで持ち越さずに、神の手にゆだねられる心配は何だろうか。", "action": "心に留める言葉：すべての問いに答えが出ていなくても、平安を求めることはできる。"}, {"theme": "信頼", "ref": "箴言 3:5", "verse": "心をつくして主に信頼せよ、自分の知識にたよってはならない。", "ponder": "自分の知識だけに頼っているところはどこだろうか。神の導きを求めるとは、どういうことだろうか。", "action": "心に留める言葉：信頼は、ひとつの謙虚な一歩から始められる。"}, {"theme": "守り", "ref": "詩篇 121:7", "verse": "主はあなたを守って、すべての災を免れさせ、またあなたの命を守られる。", "ponder": "今日、励ましや勇気、神の守りを必要としているのはどんな場面だろうか。", "action": "心に留める言葉：先の見えないことに、希望なしで向き合う必要はない。"}, {"theme": "信仰", "ref": "ヘブル人への手紙 11:1", "verse": "さて、信仰とは、望んでいる事がらを確信し、まだ見ていない事実を確認することである。", "ponder": "結果がまだ見えなくても、正しいことを続けられるだろうか。", "action": "心に留める言葉：信仰は、次の正しい一歩を踏み出す勇気をくれる。"}, {"theme": "希望", "ref": "ローマ人への手紙 15:13", "verse": "どうか、望みの神が、信仰から来るあらゆる喜びと平安とを、あなたがたに満たし、聖霊の力によって、あなたがたを、望みにあふれさせて下さるように。", "ponder": "見落としているかもしれない希望の理由は何だろうか。", "action": "心に留める言葉：希望によって、今日の向き合い方を形づくろう。"}, {"theme": "新しい始まり", "ref": "哀歌 3:22–23", "verse": "主のいつくしみは絶えることがなく、そのあわれみは尽きることがない。これは朝ごとに新しく、あなたの真実は大きい。", "ponder": "後悔ではなく謙虚さをもって、今日やり直せることは何だろうか。", "action": "心に留める言葉：毎朝は、新しく始める機会である。"}, {"theme": "感謝", "ref": "詩篇 118:24", "verse": "これは主が設けられた日であって、われらはこの日に喜び楽しむであろう。", "ponder": "今日、心から感謝できる身近なことは何だろうか。", "action": "心に留める言葉：一日を急いで始める前に、ひとつの恵みに気づこう。"}, {"theme": "導き", "ref": "詩篇 32:8", "verse": "わたしはあなたを教え、あなたの行くべき道を示し、わたしの目をあなたにとめて、さとすであろう。", "ponder": "忍耐と祈り、そして賢い助言が必要な決断や状況は何だろうか。", "action": "心に留める言葉：急いで進むのではなく、導きを求めよう。"}, {"theme": "勤勉", "ref": "コロサイ人への手紙 3:23", "verse": "何をするにも、人に対してではなく、主に対してするように、心から働きなさい。", "ponder": "目の前の仕事に、どうすれば心を込めて誠実に取り組めるだろうか。", "action": "心に留める言葉：今日の仕事に、正直に心を込めて取り組もう。"}, {"theme": "知恵", "ref": "ヤコブの手紙 1:5", "verse": "あなたがたのうち、知恵に不足している者があれば、その人は、とがめもせずに惜しみなくすべての人に与える神に、願い求めるがよい。そうすれば、与えられるであろう。", "ponder": "知恵をもって決めているだろうか。それとも状況に反応しているだけだろうか。", "action": "心に留める言葉：決める前に、まず知恵を求めよう。"}, {"theme": "誠実", "ref": "箴言 10:9", "verse": "まっすぐに歩む者の歩みは安全である、しかし、その道を曲げる者は災にあう。", "ponder": "誰も見ていないときでも、言葉と行いは一致しているだろうか。", "action": "心に留める言葉：難しいときでも、正直な道を選ぼう。"}, {"theme": "忍耐", "ref": "ローマ人への手紙 12:12", "verse": "望みをいだいて喜び、患難に耐え、常に祈りなさい。", "ponder": "急いで反応せず、落ち着いて応じるために、忍耐が役立つのはどこだろうか。", "action": "心に留める言葉：困難の中でも揺るがず、希望を持ち続けよう。"}, {"theme": "親切", "ref": "エペソ人への手紙 4:32", "verse": "互に情深く、あわれみ深い者となり、神がキリストにあってあなたがたをゆるして下さったように、あなたがたも互にゆるし合いなさい。", "ponder": "今日、もう少しの理解と親切を必要としているのは誰だろうか。", "action": "心に留める言葉：小さな行動で、親切を形にしよう。"}, {"theme": "力", "ref": "ピリピ人への手紙 4:13", "verse": "わたしを強くして下さるかたによって、何事でもすることができる。", "ponder": "何もかも一人で背負うことが強さではないと覚えつつ、勇気をもって向き合える課題は何だろうか。", "action": "心に留める言葉：目の前の務めのために、力を求めよう。"}, {"theme": "ゆるし", "ref": "コロサイ人への手紙 3:13", "verse": "互に忍びあい、もし互に責むべきことがあれば、ゆるし合いなさい。主もあなたがたをゆるして下さったのだから、そのように、あなたがたもゆるし合いなさい。", "ponder": "向き合い始めるべきわだかまりはあるだろうか。健全な境界線や率直な対話も必要だろうか。", "action": "心に留める言葉：ゆるしは過程である。まず、そうしたいと願う心から始めよう。"}, {"theme": "勇気", "ref": "ヨシュア記 1:9", "verse": "わたしはあなたに命じたではないか。強く、また雄々しくあれ。あなたがどこへ行くにも、あなたの神、主が共におられるゆえ、恐れてはならない、おののいてはならない。", "ponder": "恐れのために避けてきた、良くて必要な一歩は何だろうか。", "action": "心に留める言葉：勇気とは、恐れを認めながらも前に進むことである。"}, {"theme": "謙遜", "ref": "ピリピ人への手紙 2:3", "verse": "何事も党派心や虚栄からするのでなく、へりくだった心をもって互に人を自分よりすぐれた者としなさい。", "ponder": "理解するために聞いているだろうか。それとも自分が話す番を待っているだけだろうか。", "action": "心に留める言葉：他の人の視点のために、心に余地をつくろう。"}, {"theme": "根気", "ref": "ガラテヤ人への手紙 6:9", "verse": "わたしたちは、善を行うことに、うみ疲れてはならない。たゆまないでいると、時が来れば刈り取るようになる。", "ponder": "すぐに結果が出なくても、続けるべき価値ある努力は何だろうか。", "action": "心に留める言葉：一歩ずつ、善を行い続けよう。"}, {"theme": "家族", "ref": "ヨシュア記 24:15", "verse": "ただし、わたしとわたしの家とは共に主に仕えます。", "ponder": "家庭を、思いやりと敬意と信仰のある場所にするために、どんな小さな行動ができるだろうか。", "action": "心に留める言葉：いちばん身近な人への接し方で、愛を示そう。"}, {"theme": "愛", "ref": "コリント人への第一の手紙 13:4", "verse": "愛は寛容であり、愛は情深い。また、ねたむことをしない。愛は高ぶらない、誇らない、", "ponder": "今日、ある関係の中で、どうすれば忍耐強く、自分本位でない愛を示せるだろうか。", "action": "心に留める言葉：忍耐と親切の中に、愛を表そう。"}, {"theme": "内省", "ref": "詩篇 139:23–24", "verse": "神よ、どうか、わたしを探って、わが心を知り、わたしを試みて、わがもろもろの思いを知ってください。わたしに悪しき道のあるかないかを見て、わたしをとこしえの道に導いてください。", "ponder": "今日の態度や習慣、反応の中で、正直に振り返りたいものは何だろうか。", "action": "心に留める言葉：正直な振り返りは、成長への道を開く。"}, {"theme": "足ることを知る", "ref": "ピリピ人への手紙 4:11", "verse": "わたしは乏しいから、こう言うのではない。わたしは、どんな境遇にあっても、足ることを学んだ。", "ponder": "足りないものだけで人生を測っていないだろうか。すでに与えられているものにも目を向けられるだろうか。", "action": "心に留める言葉：価値ある目標を持ちながら、足ることを知る練習をしよう。"}, {"theme": "休息", "ref": "マタイによる福音書 11:28", "verse": "すべて重荷を負うて苦労している者は、わたしのもとにきなさい。あなたがたを休ませてあげよう。", "ponder": "一人で背負わずに、下ろしたり、分かち合ったり、ゆだねたりできる重荷は何だろうか。", "action": "心に留める言葉：休むことは失敗ではない。新たにされる時間をつくろう。"}, {"theme": "新たにされる", "ref": "詩篇 23:1–2", "verse": "主はわたしの牧者であって、わたしには乏しいことがない。主はわたしを緑の牧場に伏させ、いこいのみぎわに伴われる。", "ponder": "ペースを落とし、心が新たにされる余地をつくるとは、どういうことだろうか。", "action": "心に留める言葉：静けさと休息と信頼のための時間をつくろう。"}], "ui_ja": {"kicker": "みことばとともに、ひととき", "title": "聖書みことば時計", "tagline": "立ち止まり、思いめぐらし、みことばを携えて一日へ。", "translation": "口語訳（日本聖書協会、1955年）· 日本ではパブリックドメイン", "ponder": "黙想", "prev": "← 前の時間", "current": "現在の時間", "next": "次の時間 →", "viewAll": "24時間すべてを見る", "hideAll": "24時間を閉じる", "listTitle": "24時間のみことば", "note": "時刻は黙想のための聖句を選ぶだけで、その聖句が予言であることや、その時刻に特別なメッセージがあることを意味するものではありません。それぞれの聖句は、聖書全体の文脈の中でお読みください。", "footer": "あなたの現地時間を表示しています", "locale": "ja-JP", "lang": "ja"}};
+const UI = {
+  en: {kicker:"A moment with Scripture",title:"Bible Scripture Clock",tagline:"Pause. Ponder. Carry the Word into your day.",
+       translation:"World English Bible (WEB) · Public domain",ponder:"Ponder",prev:"← Previous hour",current:"Current hour",next:"Next hour →",
+       viewAll:"View all 24 hours",hideAll:"Hide 24 hours",listTitle:"24 Hours of Scripture",
+       note:"The hour selects a passage for reflection; it does not imply that a verse is a prediction or a special message tied to that time. Read each passage in its wider biblical context.",
+       footer:"Showing your local time",locale:"en-GB",lang:"en"},
+  zhs: ZH.ui_zhs, ja: ZH.ui_ja
+};
+const DATA = {en: hourlyScriptures, zhs: ZH.zhs, ja: ZH.ja};
+function pickLang(){
+  try { const saved = localStorage.getItem("clockLang"); if (saved && DATA[saved]) return saved; } catch(e) {}
+  const nav = (navigator.languages && navigator.languages[0]) || navigator.language || "en";
+  const l = nav.toLowerCase();
+  if (l.startsWith("ja")) return "ja";
+  if (l.startsWith("zh")) return "zhs";
+  return "en";
+}
+let LANG = pickLang();
+const t = k => UI[LANG][k];
 const $ = id => document.getElementById(id);
 let selectedHour = null;
 let followNow = true;
@@ -126,14 +156,16 @@ function tzPart(type){
     return p ? p.value : "";
   } catch(e) { return ""; }
 }
-function tzAbbr(){ if(TZ==="Asia/Singapore") return "SGT"; try { const p=new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"short"}).formatToParts(new Date()).find(x=>x.type==="timeZoneName"); return p?p.value:"local"; } catch(e){ return "local"; } }
+function tzAbbr(){ if(TZ==="Asia/Singapore") return "SGT"; try { const p=new Intl.DateTimeFormat("en-US",{timeZone:TZ,timeZoneName:"short"}).formatToParts(new Date()).find(x=>x.type==="timeZoneName"); return p?(TZ==="Asia/Tokyo"?"JST":p.value.replace(/^GMT/,"UTC")):"local"; } catch(e){ return "local"; } }
 function tzOffset(){ return (tzPart("shortOffset") || "").replace("GMT","UTC") || "UTC"; }
 const timeFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone:TZ, hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
 });
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  timeZone:TZ, weekday:"long", day:"2-digit", month:"long", year:"numeric"
-});
+let dateFormatter;
+function makeDateFormatter(){
+  dateFormatter = new Intl.DateTimeFormat(t("locale"), {timeZone:TZ, weekday:"long", day:"numeric", month:"long", year:"numeric"});
+}
+makeDateFormatter();
 function localHour(){
   return Number(new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",hourCycle:"h23"}).format(new Date())) % 24;
 }
@@ -144,22 +176,22 @@ function updateClock(){
 }
 function render(hour){
   selectedHour = (hour + 24) % 24;
-  const item = hourlyScriptures[selectedHour];
+  const item = DATA[LANG][selectedHour];
   $("hourLabel").textContent = String(selectedHour).padStart(2,"0") + ":00 – " + String(selectedHour).padStart(2,"0") + ":59 " + tzAbbr();
   $("theme").textContent = item.theme;
   $("reference").textContent = item.ref;
-  $("verse").textContent = "“" + item.verse + "”";
+  $("verse").textContent = (LANG==="ja" ? "「" + item.verse + "」" : "“" + item.verse + "”");
   $("ponder").textContent = item.ponder;
   $("action").textContent = item.action;
   document.querySelectorAll(".hour-item").forEach((el,i)=>el.classList.toggle("active",i===selectedHour));
 }
 function buildList(){
   $("hourGrid").innerHTML = "";
-  hourlyScriptures.forEach((item,i)=>{
+  DATA[LANG].forEach((item,i)=>{
     const b=document.createElement("button");
     b.className="hour-item";
     b.innerHTML="<strong>"+String(i).padStart(2,"0")+":00 "+tzAbbr()+"</strong><span>"+item.theme+" · "+item.ref+"</span>";
-    b.addEventListener("click",()=>{followNow=false;render(i);$("list").classList.remove("show");$("toggle").textContent="View all 24 hours";});
+    b.addEventListener("click",()=>{followNow=false;render(i);$("list").classList.remove("show");$("toggle").textContent=t("viewAll");});
     $("hourGrid").appendChild(b);
   });
 }
@@ -169,11 +201,27 @@ $("current").addEventListener("click",()=>{followNow=true;render(localHour());})
 $("toggle").addEventListener("click",()=>{
   const show=!$("list").classList.contains("show");
   $("list").classList.toggle("show",show);
-  $("toggle").textContent=show?"Hide 24 hours":"View all 24 hours";
+  $("toggle").textContent=show?t("hideAll"):t("viewAll");
 });
-$("footer").textContent = "Showing your local time · " + TZ;
-buildList();
-updateClock();
+function applyLang(){
+  document.documentElement.lang = t("lang");
+  ["kicker","title","tagline","translation","listTitle","note","prev","current","next"].forEach(k=>{ $(k).textContent = t(k); });
+  $("ponderTitle").textContent = t("ponder");
+  $("toggle").textContent = $("list").classList.contains("show") ? t("hideAll") : t("viewAll");
+  $("footer").textContent = t("footer") + " · " + TZ;
+  document.title = t("title");
+  document.querySelectorAll(".langbar button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===LANG)));
+  makeDateFormatter();
+  buildList();
+  render(selectedHour===null ? localHour() : selectedHour);
+  updateClock();
+}
+document.querySelectorAll(".langbar button").forEach(b=>b.addEventListener("click",()=>{
+  LANG = b.dataset.lang;
+  try { localStorage.setItem("clockLang", LANG); } catch(e) {}
+  applyLang();
+}));
+applyLang();
 setInterval(updateClock,1000);
 </script>
 </body>
